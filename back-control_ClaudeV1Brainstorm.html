@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Back Control — Control Their Rotation</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #090909;
+  --surface: #101010;
+  --surface2: #161616;
+  --border: #222;
+  --border-dim: #1a1a1a;
+  --text: #ddd8cc;
+  --text-muted: #5a5550;
+  --text-dim: #2e2a28;
+  --accent: #c4953a;
+  --accent-dim: #6e5020;
+  --accent-faint: rgba(196,149,58,0.06);
+  --green: #3a6e4e;
+  --green-bright: #52a06c;
+  --amber: #7a5a18;
+  --amber-bright: #b88e28;
+  --red: #6e2828;
+  --red-bright: #a84040;
+  --mono: 'Space Mono', monospace;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--serif); overflow-x: hidden; }
+
+/* ── HEADER ─────────────────────────────────────────────── */
+.header {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; padding: 80px 40px;
+  position: relative; border-bottom: 1px solid var(--border);
+  background: radial-gradient(ellipse at 50% 55%, rgba(196,149,58,0.035) 0%, transparent 65%);
+}
+
+.eyebrow {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.3em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: 48px;
+}
+
+.header-quote {
+  font-size: clamp(28px, 5vw, 52px); font-weight: 300;
+  line-height: 1.25; letter-spacing: -0.01em;
+  max-width: 820px; margin-bottom: 32px;
+}
+
+.header-quote em { font-style: italic; color: var(--accent); }
+
+.header-rule { width: 40px; height: 1px; background: var(--accent-dim); margin: 32px auto; }
+
+.header-sub {
+  font-size: 18px; font-style: italic; color: var(--text-muted);
+  font-weight: 300; max-width: 480px; line-height: 1.6; margin-bottom: 56px;
+}
+
+.nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.nav a {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-muted); padding: 8px 18px;
+  border: 1px solid var(--border); text-decoration: none; transition: all 0.2s;
+}
+.nav a:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+/* ── MODULE SHELL ────────────────────────────────────────── */
+.module {
+  padding: 100px 40px; max-width: 1160px; margin: 0 auto;
+  border-bottom: 1px solid var(--border);
+}
+.module-tag { font-family: var(--mono); font-size: 9px; letter-spacing: 0.3em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+.module-title { font-size: clamp(38px, 5vw, 62px); font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; margin-bottom: 16px; }
+.module-lead { font-size: 19px; font-style: italic; color: var(--text-muted); font-weight: 300; max-width: 560px; line-height: 1.65; margin-bottom: 56px; }
+
+/* ── M01  GEOMETRY ───────────────────────────────────────── */
+.geo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-bottom: 2px; }
+
+.geo-panel { background: var(--surface); padding: 36px; }
+.geo-panel:first-child { border-right: none; }
+.geo-panel-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 20px; }
+.geo-svg { width: 100%; height: 230px; display: block; }
+.geo-caption { margin-top: 20px; font-size: 14px; color: var(--text-muted); font-style: italic; line-height: 1.6; }
+
+.insight-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  background: var(--border);
+}
+.insight-cell {
+  background: var(--surface); padding: 28px 32px;
+}
+.insight-cell h4 { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+.insight-cell p { font-size: 14px; color: var(--text-muted); line-height: 1.65; font-style: italic; }
+
+/* ── M02  MECHANISM ──────────────────────────────────────── */
+.equation {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  justify-content: center; padding: 28px 40px; background: var(--surface);
+  border: 1px solid var(--border); margin-bottom: 2px;
+}
+.eq-term { text-align: center; }
+.eq-term-lbl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+.eq-term-val { font-size: 20px; font-weight: 300; }
+.eq-op { font-size: 28px; color: var(--text-dim); font-weight: 300; padding: 0 4px; }
+.eq-result .eq-term-val { color: var(--accent); font-size: 24px; }
+.eq-danger .eq-term-val { color: var(--red-bright); }
+
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--border); }
+
+.strategy-card { background: var(--surface); padding: 36px 28px; position: relative; overflow: hidden; }
+.strategy-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.s-ride::before   { background: var(--green-bright); }
+.s-freeze::before { background: var(--accent); }
+.s-spiral::before { background: var(--amber-bright); }
+
+.s-num { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--text-dim); margin-bottom: 6px; text-transform: uppercase; }
+.s-name { font-size: 36px; font-weight: 300; letter-spacing: -0.01em; margin-bottom: 6px; }
+.s-ride   .s-name { color: var(--green-bright); }
+.s-freeze .s-name { color: var(--accent); }
+.s-spiral .s-name { color: var(--amber-bright); }
+
+.s-tagline { font-size: 13px; font-style: italic; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
+.s-diag { width: 100%; height: 170px; display: block; margin-bottom: 24px; }
+.s-props {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em;
+  color: var(--text-muted); line-height: 2; border-top: 1px solid var(--border); padding-top: 18px;
+}
+.s-props b { color: var(--text); font-weight: 700; }
+
+/* ── M03  SIMULATION ─────────────────────────────────────── */
+.sim-wrap { background: var(--surface); border: 1px solid var(--border); }
+
+.sim-toolbar {
+  display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+  border-bottom: 1px solid var(--border); background: var(--bg);
+}
+.tb-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 6px 14px; border: 1px solid var(--border); background: none; color: var(--text-muted);
+  cursor: pointer; transition: all 0.15s;
+}
+.tb-btn:hover { color: var(--accent); border-color: var(--accent-dim); }
+.tb-btn.playing { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.tb-stat { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-left: auto; }
+.tb-stat.hi { color: var(--green-bright); }
+.tb-stat.mid { color: var(--amber-bright); }
+.tb-stat.lo { color: var(--red-bright); }
+
+/* Columns grid: Grip | Hip | Shoulder | Head | Strangle */
+.sim-cols {
+  display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr 1.15fr;
+  gap: 1px; background: var(--border-dim);
+}
+
+.sim-col { background: var(--surface); display: flex; flex-direction: column; min-height: 360px; }
+.sim-col.spinal { background: rgba(196,149,58,0.025); }
+
+.col-head { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
+.col-n { font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; color: var(--text-dim); text-transform: uppercase; }
+.col-name { font-family: var(--mono); font-size: 12px; font-weight: 700; margin: 3px 0 2px; color: var(--text); letter-spacing: 0.04em; }
+.col-desc { font-size: 11px; color: var(--text-muted); font-style: italic; font-family: var(--serif); line-height: 1.4; }
+
+.state-group { padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 3px; }
+.s-btn {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 9px 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text-dim);
+  display: flex; justify-content: space-between; align-items: center; transition: all 0.25s;
+}
+.s-btn.on-controlled { background: var(--green); border-color: var(--green-bright); color: #e0ffe0; }
+.s-btn.on-contested  { background: var(--amber); border-color: var(--amber-bright); color: #fff8e0; }
+.s-btn.on-lost       { background: var(--red);   border-color: var(--red-bright);   color: #ffe0e0; }
+.s-score { font-size: 8px; opacity: 0.65; }
+
+.strat-group { padding: 8px 12px 12px; border-top: 1px solid var(--border-dim); flex: 1; }
+.strat-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 0.2em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 6px; }
+.st-btn {
+  display: block; width: 100%; font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em;
+  padding: 5px 7px; border: 1px solid transparent; background: none; color: var(--text-muted);
+  text-align: left; cursor: pointer; transition: all 0.12s; margin-bottom: 2px;
+}
+.st-btn:hover { color: var(--text); border-color: var(--border); }
+.st-btn.on { color: var(--accent); border-color: var(--accent-dim); background: var(--accent-faint); }
+
+/* Spinal bridge row */
+.spinal-bridge {
+  display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr 1.15fr;
+  gap: 1px; background: var(--border-dim);
+  border-top: 1px solid var(--border);
+}
+.sb-empty { background: var(--bg); }
+.sb-merged {
+  grid-column: 2 / 4; background: rgba(196,149,58,0.07);
+  border: 1px solid var(--accent-dim); border-top: none; border-bottom: none;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 12px; flex-wrap: wrap;
+}
+.sb-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; color: var(--text-muted); text-transform: uppercase; }
+.sb-arrow { color: var(--text-dim); font-size: 11px; }
+.sb-result { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; color: var(--accent); text-transform: uppercase; }
+.sb-score { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+
+/* Status bar row */
+.status-row {
+  display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr 1.15fr;
+  gap: 1px; background: var(--border-dim);
+  border-top: 1px solid var(--border);
+}
+.st-cell { background: var(--bg); padding: 10px 14px; }
+.st-cell-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 0.15em; color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px; }
+.st-cell-val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+.mini-bar { height: 2px; background: var(--border); margin-top: 6px; overflow: hidden; border-radius: 1px; }
+.mini-bar-fill { height: 100%; transition: width 0.4s ease; border-radius: 1px; }
+
+/* Bail row */
+.bail-row {
+  border-top: 1px solid var(--border); background: var(--bg);
+  padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.bail-tag { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
+.bail-tag.active { color: var(--red-bright); }
+.bail-desc { font-family: var(--serif); font-style: italic; font-size: 12px; color: var(--text-muted); flex: 1; min-width: 180px; }
+.bail-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.bail-btn {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 4px 10px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-muted); cursor: pointer; transition: all 0.12s;
+}
+.bail-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+/* Log */
+.sim-log {
+  background: var(--bg); border-top: 1px solid var(--border);
+  height: 160px; overflow-y: auto; padding: 12px 16px;
+  font-family: var(--mono); font-size: 10px; line-height: 1.9; color: var(--text-muted);
+}
+.l-ok { color: var(--green-bright); }
+.l-lost { color: var(--red-bright); }
+.l-cascade { color: var(--amber-bright); }
+.l-bail { color: var(--red-bright); font-weight: 700; }
+.l-dim { color: var(--text-dim); }
+
+/* ── FOOTER ──────────────────────────────────────────────── */
+footer { padding: 50px 40px; text-align: center; border-top: 1px solid var(--border); }
+footer p { font-family: var(--mono); font-size: 9px; letter-spacing: 0.25em; color: var(--text-dim); text-transform: uppercase; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .module { padding: 60px 20px; }
+  .geo-grid, .trio, .insight-row { grid-template-columns: 1fr; }
+  .sim-cols { grid-template-columns: 1fr 1fr; }
+  .spinal-bridge, .status-row { grid-template-columns: 1fr; }
+  .sb-merged { grid-column: 1; }
+  .equation { gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════ -->
+<header class="header">
+  <div class="eyebrow">Back Attacks — Grappling Primitives</div>
+  <h1 class="header-quote">
+    Back control can be<br>
+    twelve perfectly executed steps,<br>
+    or it can be abstracted to <em>one</em>.
+  </h1>
+  <div class="header-rule"></div>
+  <p class="header-sub">Control their rotation. Every grip, hook, and triangle is an implementation of this single mandate.</p>
+  <nav class="nav">
+    <a href="#m01">01 — The Geometry</a>
+    <a href="#m02">02 — The Mechanism</a>
+    <a href="#m03">03 — The Simulation</a>
+  </nav>
+</header>
+
+<!-- ══════════════════════════════════════════════════
+     MODULE 01 — THE GEOMETRY
+══════════════════════════════════════════════════ -->
+<section class="module" id="m01">
+  <div class="module-tag">Module 01</div>
+  <h2 class="module-title">The Geometry</h2>
+  <p class="module-lead">The back is dominant before any technique is applied. The position creates the advantage — anatomy does the rest.</p>
+
+  <div class="geo-grid">
+    <div class="geo-panel">
+      <div class="geo-panel-label">Symmetric Facing — Balanced Threat</div>
+      <svg class="geo-svg" id="svg-sym" viewBox="0 0 320 220"></svg>
+      <p class="geo-caption">Arms point toward the threat. Vision is live. Offensive and defensive resources are roughly equal on both sides.</p>
+    </div>
+    <div class="geo-panel">
+      <div class="geo-panel-label">Asymmetric Facing — Structural Vulnerability</div>
+      <svg class="geo-svg" id="svg-asym" viewBox="0 0 320 220"></svg>
+      <p class="geo-caption">Before a single grip is applied, the defender's strongest muscles push at nothing. Vision is gone. The geometry alone creates the problem.</p>
+    </div>
+  </div>
+
+  <div class="insight-row">
+    <div class="insight-cell">
+      <h4>The defender's only move</h4>
+      <p>Every escape from back control is a rotation attempt. Hip turns, shoulder follows, they're facing you again. The game reduces to: who controls that rotation.</p>
+    </div>
+    <div class="insight-cell">
+      <h4>The attacker's mandate</h4>
+      <p>Hooks, seatbelt, body triangle — these are not the primitives. They are tools. The mandate is singular: prevent the spinal turn.</p>
+    </div>
+    <div class="insight-cell">
+      <h4>Why submissions follow</h4>
+      <p>Once rotation is removed, the neck becomes available through structural necessity. The defender has two arms. Both problems require at least one. The math doesn't work in their favour.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     MODULE 02 — THE MECHANISM
+══════════════════════════════════════════════════ -->
+<section class="module" id="m02">
+  <div class="module-tag">Module 02</div>
+  <h2 class="module-title">The Mechanism</h2>
+  <p class="module-lead">The spine has two endpoints. Control both, in opposing directions — three different strategies to do it.</p>
+
+  <div class="equation">
+    <div class="eq-term">
+      <div class="eq-term-lbl">Hip Line</div>
+      <div class="eq-term-val">Rotation Base</div>
+    </div>
+    <div class="eq-op">+</div>
+    <div class="eq-term">
+      <div class="eq-term-lbl">Shoulder Line</div>
+      <div class="eq-term-val">Rotation Top</div>
+    </div>
+    <div class="eq-op">=</div>
+    <div class="eq-term eq-result">
+      <div class="eq-term-lbl">Spinal Control</div>
+      <div class="eq-term-val">Locked Axis</div>
+    </div>
+    <div class="eq-op" style="color:var(--text-dim)">→</div>
+    <div class="eq-term eq-danger">
+      <div class="eq-term-lbl">Opens</div>
+      <div class="eq-term-val">The Neck</div>
+    </div>
+  </div>
+
+  <div class="trio">
+
+    <!-- RIDE -->
+    <div class="strategy-card s-ride">
+      <div class="s-num">Strategy I</div>
+      <div class="s-name">Ride</div>
+      <div class="s-tagline">"Movement is inevitable. Stay attached and let each escape attempt reveal the opening."</div>
+      <svg class="s-diag" id="d-ride" viewBox="0 0 200 160"></svg>
+      <div class="s-props">
+        <b>Engine</b>&nbsp;&nbsp;&nbsp;chest adhesion + mobile hooks<br>
+        <b>Method</b>&nbsp;&nbsp;&nbsp;follow the rotation, don't fight it<br>
+        <b>Opening</b>&nbsp;each turn exposes the neck<br>
+        <b>Breaks</b>&nbsp;&nbsp;&nbsp;if attachment is broken under speed
+      </div>
+    </div>
+
+    <!-- FREEZE -->
+    <div class="strategy-card s-freeze">
+      <div class="s-num">Strategy II</div>
+      <div class="s-name">Freeze</div>
+      <div class="s-tagline">"Remove the ability to initiate movement. The rotation never begins."</div>
+      <svg class="s-diag" id="d-freeze" viewBox="0 0 200 160"></svg>
+      <div class="s-props">
+        <b>Engine</b>&nbsp;&nbsp;&nbsp;body triangle + shoulder pin<br>
+        <b>Method</b>&nbsp;&nbsp;&nbsp;structural lock, no rotation possible<br>
+        <b>Opening</b>&nbsp;neck available from static position<br>
+        <b>Breaks</b>&nbsp;&nbsp;&nbsp;high energy cost to maintain fully
+      </div>
+    </div>
+
+    <!-- SPIRAL -->
+    <div class="strategy-card s-spiral">
+      <div class="s-num">Strategy III</div>
+      <div class="s-name">Spiral</div>
+      <div class="s-tagline">"Control opposite corners. The diagonal creates torsion the spine cannot resist."</div>
+      <svg class="s-diag" id="d-spiral" viewBox="0 0 200 160"></svg>
+      <div class="s-props">
+        <b>Engine</b>&nbsp;&nbsp;&nbsp;far shoulder + near hip (diagonal)<br>
+        <b>Method</b>&nbsp;&nbsp;&nbsp;active torsion through the torso<br>
+        <b>Opening</b>&nbsp;defender spends all energy on the twist<br>
+        <b>Breaks</b>&nbsp;&nbsp;&nbsp;requires precise angle maintenance
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════
+     MODULE 03 — THE SIMULATION
+══════════════════════════════════════════════════ -->
+<section class="module" id="m03">
+  <div class="module-tag">Module 03</div>
+  <h2 class="module-title">The Simulation</h2>
+  <p class="module-lead">Back control is not a sequence. It is five simultaneous contests. You can be winning three and losing two — at the same moment.</p>
+
+  <div class="sim-wrap">
+
+    <!-- Toolbar -->
+    <div class="sim-toolbar">
+      <button class="tb-btn" id="btn-play" onclick="simTogglePlay()">▶ Play</button>
+      <button class="tb-btn" onclick="simStep()">Step</button>
+      <button class="tb-btn" onclick="simReset()">Reset</button>
+      <span class="tb-stat" id="tb-tick">Tick 0</span>
+      <span class="tb-stat mid" id="tb-finish">Finish —%</span>
+    </div>
+
+    <!-- Five columns -->
+    <div class="sim-cols">
+
+      <!-- 1. Grip Fight -->
+      <div class="sim-col" id="col-grip">
+        <div class="col-head">
+          <div class="col-n">1.</div>
+          <div class="col-name">Grip Fight</div>
+          <div class="col-desc">Advantageous grips — negate one hand</div>
+        </div>
+        <div class="state-group">
+          <button class="s-btn" id="grip-controlled">Controlled</button>
+          <button class="s-btn" id="grip-contested">Contested</button>
+          <button class="s-btn" id="grip-lost">Lost</button>
+        </div>
+        <div class="strat-group">
+          <div class="strat-lbl">Strategy</div>
+          <button class="st-btn on" data-dim="grip" data-s="cross-grip">cross-grip</button>
+          <button class="st-btn"    data-dim="grip" data-s="dynamic-grip">dynamic grip</button>
+          <button class="st-btn"    data-dim="grip" data-s="always-threat">always a threat</button>
+          <button class="st-btn"    data-dim="grip" data-s="leg-block">leg to block arm</button>
+          <button class="st-btn"    data-dim="grip" data-s="weight-arm">weight on arm</button>
+        </div>
+      </div>
+
+      <!-- 2. Hip Control -->
+      <div class="sim-col spinal" id="col-hip">
+        <div class="col-head">
+          <div class="col-n">2.</div>
+          <div class="col-name">Hip Control</div>
+          <div class="col-desc">Anchor the hip line — block base rotation</div>
+        </div>
+        <div class="state-group">
+          <button class="s-btn" id="hip-controlled">Controlled</button>
+          <button class="s-btn" id="hip-contested">Contested</button>
+          <button class="s-btn" id="hip-lost">Lost</button>
+        </div>
+        <div class="strat-group">
+          <div class="strat-lbl">Strategy</div>
+          <button class="st-btn on" data-dim="hip" data-s="dynamic-hooks">dynamic hooks</button>
+          <button class="st-btn"    data-dim="hip" data-s="switch-lr">switch left-right</button>
+          <button class="st-btn"    data-dim="hip" data-s="body-lock">body lock</button>
+          <button class="st-btn"    data-dim="hip" data-s="single-back">single back</button>
+        </div>
+      </div>
+
+      <!-- 3. Shoulder Control -->
+      <div class="sim-col spinal" id="col-shoulder">
+        <div class="col-head">
+          <div class="col-n">3.</div>
+          <div class="col-name">Shoulder Control</div>
+          <div class="col-desc">Anchor the shoulder line — block upper turn</div>
+        </div>
+        <div class="state-group">
+          <button class="s-btn" id="shoulder-controlled">Controlled</button>
+          <button class="s-btn" id="shoulder-contested">Contested</button>
+          <button class="s-btn" id="shoulder-lost">Lost</button>
+        </div>
+        <div class="strat-group">
+          <div class="strat-lbl">Strategy</div>
+          <button class="st-btn on" data-dim="shoulder" data-s="diagonal-press">diagonal press</button>
+          <button class="st-btn"    data-dim="shoulder" data-s="square-up">square up</button>
+          <button class="st-btn"    data-dim="shoulder" data-s="reach-under">reach under</button>
+          <button class="st-btn"    data-dim="shoulder" data-s="flatten">flatten to mat</button>
+        </div>
+      </div>
+
+      <!-- 4. Head Control -->
+      <div class="sim-col" id="col-head">
+        <div class="col-head">
+          <div class="col-n">4.</div>
+          <div class="col-name">Head Control</div>
+          <div class="col-desc">Don't let them cross your head — defend the strangle arm</div>
+        </div>
+        <div class="state-group">
+          <button class="s-btn" id="head-controlled">Controlled</button>
+          <button class="s-btn" id="head-contested">Contested</button>
+          <button class="s-btn" id="head-lost">Lost</button>
+        </div>
+        <div class="strat-group">
+          <div class="strat-lbl">Strategy</div>
+          <button class="st-btn on" data-dim="head" data-s="use-own-head">use own head</button>
+          <button class="st-btn"    data-dim="head" data-s="hand-on-head">hand on head</button>
+          <button class="st-btn"    data-dim="head" data-s="close-circle">close the circle</button>
+        </div>
+      </div>
+
+      <!-- 5. Strangulation -->
+      <div class="sim-col" id="col-choke">
+        <div class="col-head">
+          <div class="col-n">5.</div>
+          <div class="col-name">Strangulation</div>
+          <div class="col-desc">Sink it deep — past the chin — tap or pass out</div>
+        </div>
+        <div class="state-group">
+          <button class="s-btn" id="choke-controlled">Controlled</button>
+          <button class="s-btn" id="choke-contested">Contested</button>
+          <button class="s-btn" id="choke-lost">Lost</button>
+        </div>
+        <div class="strat-group">
+          <div class="strat-lbl">Strategy</div>
+          <button class="st-btn on" data-dim="choke" data-s="attack-updown">attack up-down</button>
+          <button class="st-btn"    data-dim="choke" data-s="flat-fist">flat fist</button>
+          <button class="st-btn"    data-dim="choke" data-s="switch-lr">switch left-right</button>
+          <button class="st-btn"    data-dim="choke" data-s="finger-crawl">finger crawl</button>
+          <button class="st-btn"    data-dim="choke" data-s="hide-hand">hide the hand</button>
+        </div>
+      </div>
+
+    </div><!-- /sim-cols -->
+
+    <!-- Spinal Bridge -->
+    <div class="spinal-bridge">
+      <div class="sb-empty"></div>
+      <div class="sb-merged">
+        <span class="sb-label">Hip + Shoulder</span>
+        <span class="sb-arrow">→</span>
+        <span class="sb-result">Spinal Control</span>
+        <span class="sb-score" id="spinal-val">—</span>
+      </div>
+      <div class="sb-empty"></div>
+      <div class="sb-empty"></div>
+    </div>
+
+    <!-- Status bars -->
+    <div class="status-row">
+      <div class="st-cell">
+        <div class="st-cell-lbl">Tick</div>
+        <div class="st-cell-val" id="st-tick">0</div>
+      </div>
+      <div class="st-cell" style="grid-column: 2/4">
+        <div class="st-cell-lbl">Spinal Control Integrity</div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="bar-spinal" style="width:63%"></div></div>
+      </div>
+      <div class="st-cell">
+        <div class="st-cell-lbl">Head Control</div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="bar-head" style="width:68%"></div></div>
+      </div>
+      <div class="st-cell">
+        <div class="st-cell-lbl">Finish Probability</div>
+        <div class="st-cell-val" id="st-fin">—%</div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="bar-fin" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Bail row -->
+    <div class="bail-row" id="bail-row">
+      <span class="bail-tag" id="bail-tag">5. Auxiliary</span>
+      <span class="bail-desc">Below threshold → accept back attack failed, gain tempo on next position</span>
+      <div class="bail-btns">
+        <button class="bail-btn" onclick="doBail('Kimura grip')">Kimura grip</button>
+        <button class="bail-btn" onclick="doBail('Shoulder control')">Shoulder control</button>
+        <button class="bail-btn" onclick="doBail('Lockdown')">Lockdown</button>
+        <button class="bail-btn" onclick="doBail('Gift Wrap')">Gift Wrap</button>
+        <button class="bail-btn" onclick="doBail('Race to base')">Race to base</button>
+        <button class="bail-btn" onclick="doBail('Triangle')">Triangle</button>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="sim-log" id="sim-log">
+      <span class="l-dim">// Simulation ready. Press Play or Step to begin.</span>
+    </div>
+
+  </div><!-- /sim-wrap -->
+</section>
+
+<footer>
+  <p>Back Control — Grappling Primitives Series</p>
+</footer>
+
+<!-- ══════════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════════ -->
+<script>
+// ─── MODULE 01 SVG GEOMETRY ─────────────────────────────
+
+function figure(svg, cx, cy, r, armAngle, color) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const attr = (el, o) => Object.entries(o).forEach(([k,v]) => el.setAttribute(k,v));
+
+  const g = document.createElementNS(ns, 'g');
+  const S = r / 18; // scale
+
+  const head = document.createElementNS(ns, 'circle');
+  attr(head, {cx, cy: cy - 38*S, r: 13*S, fill:'none', stroke:color, 'stroke-width':1.5});
+
+  const body = document.createElementNS(ns, 'line');
+  attr(body, {x1:cx,y1:cy-25*S, x2:cx,y2:cy+18*S, stroke:color,'stroke-width':1.5});
+
+  // arms based on armAngle (radians from horizontal)
+  const ax1 = cx + Math.cos(armAngle) * 26*S;
+  const ay1 = (cy - 5*S) + Math.sin(armAngle) * 18*S;
+  const ax2 = cx - Math.cos(armAngle) * 14*S;
+  const ay2 = (cy - 5*S) + Math.sin(armAngle + 0.3) * 12*S;
+
+  const arm1 = document.createElementNS(ns, 'line');
+  attr(arm1, {x1:cx, y1:cy-5*S, x2:ax1, y2:ay1, stroke:color,'stroke-width':1.5});
+  const arm2 = document.createElementNS(ns, 'line');
+  attr(arm2, {x1:cx, y1:cy-5*S, x2:ax2, y2:ay2, stroke:color,'stroke-width':1.5});
+
+  const l1 = document.createElementNS(ns, 'line');
+  attr(l1, {x1:cx,y1:cy+18*S, x2:cx-14*S,y2:cy+48*S, stroke:color,'stroke-width':1.5});
+  const l2 = document.createElementNS(ns, 'line');
+  attr(l2, {x1:cx,y1:cy+18*S, x2:cx+14*S,y2:cy+48*S, stroke:color,'stroke-width':1.5});
+
+  [head,body,arm1,arm2,l1,l2].forEach(e=>g.appendChild(e));
+  svg.appendChild(g);
+}
+
+function svgText(svg, x, y, txt, opts={}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'text');
+  el.setAttribute('x', x); el.setAttribute('y', y);
+  el.setAttribute('text-anchor', opts.anchor||'middle');
+  el.setAttribute('font-family', 'Space Mono, monospace');
+  el.setAttribute('font-size', opts.size||9);
+  el.setAttribute('fill', opts.color||'#5a5550');
+  el.setAttribute('letter-spacing', opts.ls||'0.1em');
+  el.textContent = txt;
+  svg.appendChild(el);
+}
+
+function svgLine(svg, x1,y1,x2,y2, opts={}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'line');
+  el.setAttribute('x1',x1); el.setAttribute('y1',y1);
+  el.setAttribute('x2',x2); el.setAttribute('y2',y2);
+  el.setAttribute('stroke', opts.color||'#c4953a');
+  el.setAttribute('stroke-width', opts.w||1.5);
+  if (opts.dash) el.setAttribute('stroke-dasharray', opts.dash);
+  if (opts.opacity) el.setAttribute('opacity', opts.opacity);
+  svg.appendChild(el);
+}
+
+function svgCircle(svg, cx, cy, r, opts={}) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(ns, 'circle');
+  el.setAttribute('cx',cx); el.setAttribute('cy',cy); el.setAttribute('r',r);
+  el.setAttribute('fill', opts.fill||'none');
+  el.setAttribute('stroke', opts.stroke||'#c4953a');
+  el.setAttribute('stroke-width', opts.w||1.5);
+  if (opts.opacity) el.setAttribute('opacity', opts.opacity);
+  svg.appendChild(el);
+}
+
+function buildSymmetric() {
+  const svg = document.getElementById('svg-sym');
+  // Two figures facing each other
+  figure(svg, 90, 120, 18, 0.1, '#52a06c');     // left, facing right
+  figure(svg, 230, 120, 18, Math.PI - 0.1, '#a84040'); // right, facing left
+
+  // Threat arrows
+  svgLine(svg, 115,105, 205,105, {color:'#52a06c', dash:'5 4', opacity:'0.5'});
+  svgLine(svg, 205,115, 115,115, {color:'#a84040', dash:'5 4', opacity:'0.5'});
+
+  // Arrowheads as text
+  const ns = 'http://www.w3.org/2000/svg';
+  const a1 = document.createElementNS(ns,'text');
+  a1.setAttribute('x',208); a1.setAttribute('y',109); a1.setAttribute('fill','#52a06c');
+  a1.setAttribute('font-size','10'); a1.textContent = '▶'; svg.appendChild(a1);
+  const a2 = document.createElementNS(ns,'text');
+  a2.setAttribute('x',110); a2.setAttribute('y',119); a2.setAttribute('fill','#a84040');
+  a2.setAttribute('font-size','10'); a2.textContent = '◀'; svg.appendChild(a2);
+
+  svgText(svg, 160, 208, 'MUTUAL THREAT  ·  BALANCED');
+}
+
+function buildAsymmetric() {
+  const svg = document.getElementById('svg-asym');
+  // Defender facing right
+  figure(svg, 175, 120, 18, 0.1, '#a84040');
+  // Attacker behind, same direction
+  figure(svg, 110, 115, 16, 0.1, '#52a06c');
+
+  // Attacker's arms wrapping around defender
+  const ns = 'http://www.w3.org/2000/svg';
+  const wrap = document.createElementNS(ns,'path');
+  wrap.setAttribute('d','M 122 100 Q 165 78 202 103');
+  wrap.setAttribute('stroke','#52a06c'); wrap.setAttribute('stroke-width','1.5');
+  wrap.setAttribute('fill','none'); wrap.setAttribute('stroke-dasharray','4 3');
+  wrap.setAttribute('opacity','0.75'); svg.appendChild(wrap);
+
+  // Defender arms pointing forward (away from attacker)
+  svgLine(svg, 188,108, 260,100, {color:'#a84040', dash:'5 3', opacity:'0.6', w:2});
+
+  // ✕ showing useless arms
+  const x = document.createElementNS(ns,'text');
+  x.setAttribute('x',264); x.setAttribute('y',106); x.setAttribute('font-size','14');
+  x.setAttribute('fill','#a84040'); x.setAttribute('opacity','0.7'); x.textContent='✕';
+  svg.appendChild(x);
+
+  // Rotation indicator
+  const arc = document.createElementNS(ns,'path');
+  arc.setAttribute('d','M 155 80 Q 130 108 155 132');
+  arc.setAttribute('stroke','#c4953a'); arc.setAttribute('stroke-width','1.5');
+  arc.setAttribute('fill','none'); arc.setAttribute('opacity','0.45');
+  arc.setAttribute('stroke-dasharray','3 3'); svg.appendChild(arc);
+
+  svgText(svg, 160, 208, 'GEOMETRIC ADVANTAGE  ·  ATTACKER');
+}
+
+// ─── MODULE 02 STRATEGY DIAGRAMS ────────────────────────
+
+function buildRide() {
+  const svg = document.getElementById('d-ride');
+  const ns = 'http://www.w3.org/2000/svg';
+
+  // Spine
+  svgLine(svg,100,15,100,145,{color:'#252525',w:10});
+
+  // Orbit dots (fluid attachment)
+  for (let i=0;i<6;i++) {
+    const a = (i/6)*Math.PI*2;
+    const cx = 100+36*Math.cos(a), cy = 78+16*Math.sin(a);
+    svgCircle(svg, cx,cy, 4,{fill:'#52a06c',stroke:'none',opacity: String(0.3+i*0.12)});
+  }
+
+  // Flow arcs
+  const arc1 = document.createElementNS(ns,'path');
+  arc1.setAttribute('d','M 64 45 Q 38 78 64 115 Q 88 132 100 125');
+  arc1.setAttribute('stroke','#52a06c'); arc1.setAttribute('stroke-width','1.5');
+  arc1.setAttribute('fill','none'); arc1.setAttribute('opacity','0.55'); svg.appendChild(arc1);
+
+  const arc2 = document.createElementNS(ns,'path');
+  arc2.setAttribute('d','M 136 45 Q 162 78 136 115 Q 112 132 100 125');
+  arc2.setAttribute('stroke','#52a06c'); arc2.setAttribute('stroke-width','1.5');
+  arc2.setAttribute('fill','none'); arc2.setAttribute('opacity','0.35'); svg.appendChild(arc2);
+
+  svgText(svg,100,158,'FOLLOW · STAY ATTACHED',{color:'#52a06c'});
+}
+
+function buildFreeze() {
+  const svg = document.getElementById('d-freeze');
+  const ns = 'http://www.w3.org/2000/svg';
+
+  svgLine(svg,100,15,100,145,{color:'#252525',w:10});
+
+  // Body triangle (loop)
+  const tri = document.createElementNS(ns,'path');
+  tri.setAttribute('d','M 58 65 Q 78 135 100 135 Q 122 135 142 65 Q 122 45 100 45 Q 78 45 58 65 Z');
+  tri.setAttribute('stroke','#c4953a'); tri.setAttribute('stroke-width','1.5');
+  tri.setAttribute('fill','rgba(196,149,58,0.07)'); svg.appendChild(tri);
+
+  // Lock icons at endpoints
+  [[100,15],[100,145]].forEach(([x,y])=>{
+    const r = document.createElementNS(ns,'rect');
+    r.setAttribute('x',x-8); r.setAttribute('y',y-7);
+    r.setAttribute('width',16); r.setAttribute('height',13); r.setAttribute('rx',2);
+    r.setAttribute('fill','#c4953a'); r.setAttribute('opacity','0.65'); svg.appendChild(r);
+  });
+
+  // Compression arrows
+  [[28,78,58,78],[172,78,142,78],[28,98,58,98],[172,98,142,98]].forEach(([x1,y1,x2,y2])=>{
+    svgLine(svg,x1,y1,x2,y2,{color:'#c4953a',w:2,opacity:'0.4'});
+  });
+
+  svgText(svg,100,158,'COMPRESS · REMOVE MOTION',{color:'#c4953a'});
+}
+
+function buildSpiral() {
+  const svg = document.getElementById('d-spiral');
+  const ns = 'http://www.w3.org/2000/svg';
+
+  svgLine(svg,100,15,100,145,{color:'#252525',w:10});
+
+  // Diagonal control line
+  svgLine(svg,54,25,148,128,{color:'#b88e28',w:2,dash:'7 4'});
+
+  // Shoulder endpoint
+  svgCircle(svg,58,28,8,{stroke:'#b88e28',w:2});
+  svgText(svg,88,28,'FAR SHOULDER',{anchor:'start',size:8,color:'#b88e28',ls:'0.08em'});
+
+  // Hip endpoint
+  svgCircle(svg,142,128,8,{stroke:'#b88e28',w:2});
+  svgText(svg,44,135,'NEAR HIP',{anchor:'start',size:8,color:'#b88e28',ls:'0.08em'});
+
+  // Torsion spiral
+  const sp = document.createElementNS(ns,'path');
+  sp.setAttribute('d','M 100 48 Q 128 63 100 78 Q 72 93 100 113');
+  sp.setAttribute('stroke','#b88e28'); sp.setAttribute('stroke-width','2');
+  sp.setAttribute('fill','none'); sp.setAttribute('opacity','0.5'); svg.appendChild(sp);
+
+  svgText(svg,100,158,'DIAGONAL · TORSION',{color:'#b88e28'});
+}
+
+// ─── MODULE 03 SIMULATION ENGINE ────────────────────────
+
+const DIMS = {
+  grip:     { score: 0.72, strat: 'cross-grip',     name: 'Grip' },
+  hip:      { score: 0.65, strat: 'dynamic-hooks',  name: 'Hip' },
+  shoulder: { score: 0.62, strat: 'diagonal-press', name: 'Shoulder' },
+  head:     { score: 0.68, strat: 'use-own-head',   name: 'Head' },
+  choke:    { score: 0.28, strat: 'attack-updown',  name: 'Strangle' },
+};
+
+const STRATS = {
+  'cross-grip':      {b:0.08,s:0.65},  'dynamic-grip':   {b:0.06,s:0.50},
+  'always-threat':   {b:0.05,s:0.55},  'leg-block':      {b:0.07,s:0.60},
+  'weight-arm':      {b:0.07,s:0.58},  'dynamic-hooks':  {b:0.07,s:0.55},
+  'switch-lr':       {b:0.05,s:0.50},  'body-lock':      {b:0.09,s:0.70},
+  'single-back':     {b:0.06,s:0.45},  'diagonal-press': {b:0.09,s:0.65},
+  'square-up':       {b:0.07,s:0.60},  'reach-under':    {b:0.08,s:0.55},
+  'flatten':         {b:0.08,s:0.68},  'use-own-head':   {b:0.07,s:0.60},
+  'hand-on-head':    {b:0.06,s:0.55},  'close-circle':   {b:0.09,s:0.65},
+  'attack-updown':   {b:0.10,s:0.55},  'flat-fist':      {b:0.07,s:0.50},
+  'finger-crawl':    {b:0.09,s:0.60},  'hide-hand':      {b:0.08,s:0.58},
+};
+
+let simTick = 0, simRunning = false, simInterval = null, bailOn = false;
+
+function toState(v) {
+  return v>=0.60?'controlled':v>=0.35?'contested':'lost';
+}
+
+function spinalScore() {
+  return (DIMS.hip.score + DIMS.shoulder.score) / 2;
+}
+
+function finishProb() {
+  const sp = spinalScore(), hd = DIMS.head.score, ch = DIMS.choke.score, gr = DIMS.grip.score;
+  let p = Math.pow(ch,1.8)*0.48;
+  if (sp>0.60) p+=0.20; else if (sp>0.35) p+=0.08;
+  if (hd>0.60) p+=0.16; else if (hd>0.35) p+=0.05;
+  if (gr>0.60) p+=0.05;
+  return Math.min(0.95, Math.max(0.01, p));
+}
+
+function stepDim(key, penalty) {
+  const d = DIMS[key], st = STRATS[d.strat]||{b:0.05,s:0.5};
+  const prev = toState(d.score);
+  const drift = st.b - (0.05 + penalty);
+  const noise = (Math.random()-0.48)*0.14;
+  d.score = Math.max(0.05, Math.min(0.95, d.score+drift+noise));
+  const next = toState(d.score);
+  return { prev, next, changed: prev!==next };
+}
+
+function runTick() {
+  simTick++;
+  const sp = spinalScore(), hd = DIMS.head.score, gr = DIMS.grip.score;
+  const gpPen = gr<0.35?0.04:0;
+  const spPen = sp<0.35?0.09:sp<0.60?0.03:0;
+  const hdPen = hd<0.35?0.11:hd<0.60?0.04:0;
+
+  const R = {
+    grip:     stepDim('grip',0),
+    hip:      stepDim('hip', gpPen),
+    shoulder: stepDim('shoulder', gpPen),
+    head:     stepDim('head', spPen),
+    choke:    stepDim('choke', hdPen+spPen*1.5),
+  };
+
+  const lines=[];
+  const dn = {grip:'Grip',hip:'Hip',shoulder:'Shoulder',head:'Head',choke:'Strangle'};
+  Object.entries(R).forEach(([k,r])=>{
+    if(r.changed){
+      const dir = toState(DIMS[k].score);
+      const cls = dir==='controlled'?'l-ok':dir==='lost'?'l-lost':'';
+      const stLbl = (STRATS[DIMS[k].strat]?DIMS[k].strat:'?');
+      lines.push({t:`[tick ${simTick}] ${dn[k]}: ${r.prev} → ${r.next}  (${stLbl})`, c:cls});
+    }
+  });
+
+  if(spPen>0.05) lines.push({t:`[tick ${simTick}] ↳ Spinal degraded — cascade to Head Control (−${Math.round(spPen*100)}%)`, c:'l-cascade'});
+  if(hdPen>0.06) lines.push({t:`[tick ${simTick}] ↳ Head Control lost — cascade to Strangulation (−${Math.round(hdPen*100)}%)`, c:'l-cascade'});
+
+  const fp = finishProb();
+  if(simTick%3===0||lines.length===0) lines.push({t:`[tick ${simTick}] Finish probability: ${Math.round(fp*100)}%`, c:''});
+
+  if(fp<=0.10&&!bailOn){ bailOn=true; setBail(true); lines.push({t:`[tick ${simTick}] ✗ BAIL — Finish ${Math.round(fp*100)}% ≤ 10% — Switch to auxiliary`, c:'l-bail'}); }
+  else if(fp>0.10&&bailOn){ bailOn=false; setBail(false); }
+
+  renderUI(lines);
+}
+
+function setBail(on) {
+  const tag = document.getElementById('bail-tag');
+  if(on){ tag.textContent='✗ BAIL'; tag.className='bail-tag active'; }
+  else { tag.textContent='5. Auxiliary'; tag.className='bail-tag'; }
+}
+
+function barColor(state) {
+  return state==='controlled'?'var(--green-bright)':state==='contested'?'var(--amber-bright)':'var(--red-bright)';
+}
+
+function renderUI(lines=[]) {
+  // State buttons
+  ['grip','hip','shoulder','head','choke'].forEach(dim=>{
+    const state = toState(DIMS[dim].score);
+    const sc = Math.round(DIMS[dim].score*100);
+    ['controlled','contested','lost'].forEach(s=>{
+      const btn = document.getElementById(`${dim}-${s}`);
+      if(!btn) return;
+      btn.className='s-btn'+(state===s?` on-${s}`:'');
+      btn.innerHTML = s.charAt(0).toUpperCase()+s.slice(1)+(state===s?`<span class="s-score">${sc}</span>`:'');
+    });
+  });
+
+  // Spinal bridge
+  const sp = spinalScore(), spState = toState(sp);
+  const spEl = document.getElementById('spinal-val');
+  if(spEl){ spEl.textContent=Math.round(sp*100)+'%'; spEl.style.color=barColor(spState); }
+
+  // Bars
+  const setBar = (id, score, state) => {
+    const b = document.getElementById(id);
+    if(b){ b.style.width=(score*100)+'%'; b.style.background=barColor(state); }
+  };
+  setBar('bar-spinal', sp, spState);
+  setBar('bar-head', DIMS.head.score, toState(DIMS.head.score));
+  const fp = finishProb();
+  const fpState = fp>0.40?'controlled':fp>0.15?'contested':'lost';
+  setBar('bar-fin', fp, fpState);
+
+  // Finish prob
+  const fpPct = Math.round(fp*100);
+  const stFin = document.getElementById('st-fin');
+  if(stFin){ stFin.textContent=fpPct+'%'; stFin.style.color=barColor(fpState); }
+
+  const tbFin = document.getElementById('tb-finish');
+  if(tbFin){
+    tbFin.textContent=`Finish ${fpPct}%`;
+    tbFin.className='tb-stat '+( fpPct>40?'hi':fpPct>15?'mid':'lo' );
+  }
+
+  // Ticks
+  const tick1 = document.getElementById('tb-tick');
+  const tick2 = document.getElementById('st-tick');
+  if(tick1) tick1.textContent=`Tick ${simTick}`;
+  if(tick2) tick2.textContent=simTick;
+
+  // Log
+  const log = document.getElementById('sim-log');
+  if(log&&lines.length){
+    lines.slice().reverse().forEach(({t,c})=>{
+      const d=document.createElement('div');
+      d.className=c||'';
+      d.textContent=t;
+      log.insertBefore(d,log.firstChild);
+    });
+    while(log.children.length>60) log.removeChild(log.lastChild);
+  }
+}
+
+function simTogglePlay() {
+  simRunning=!simRunning;
+  const btn=document.getElementById('btn-play');
+  if(simRunning){
+    btn.textContent='⏸ Pause'; btn.className='tb-btn playing';
+    simInterval=setInterval(runTick,1500);
+  } else {
+    btn.textContent='▶ Play'; btn.className='tb-btn';
+    clearInterval(simInterval);
+  }
+}
+
+function simStep() {
+  if(simRunning) simTogglePlay();
+  runTick();
+}
+
+function simReset() {
+  if(simRunning) simTogglePlay();
+  simTick=0; bailOn=false;
+  DIMS.grip.score=0.72; DIMS.hip.score=0.65; DIMS.shoulder.score=0.62;
+  DIMS.head.score=0.68; DIMS.choke.score=0.28;
+  setBail(false);
+  const log=document.getElementById('sim-log');
+  if(log) log.innerHTML='<span class="l-dim">// Simulation reset. Press Play or Step to begin.</span>';
+  const stFin=document.getElementById('st-fin');
+  if(stFin){ stFin.textContent='—%'; stFin.style.color=''; }
+  renderUI();
+}
+
+function doBail(choice) {
+  if(simRunning) simTogglePlay();
+  const log=document.getElementById('sim-log');
+  if(log){
+    const d=document.createElement('div');
+    d.className='l-bail';
+    d.textContent=`[tick ${simTick}] → BAIL to ${choice} — position abandoned, tempo gained`;
+    log.insertBefore(d,log.firstChild);
+  }
+}
+
+// ─── INIT ────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  buildSymmetric();
+  buildAsymmetric();
+  buildRide();
+  buildFreeze();
+  buildSpiral();
+  renderUI();
+
+  document.querySelectorAll('.st-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const dim=btn.dataset.dim, s=btn.dataset.s;
+      document.querySelectorAll(`.st-btn[data-dim="${dim}"]`).forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+      if(DIMS[dim]) DIMS[dim].strat=s;
+    });
+  });
+});
+</script>
+</body>
+</html>

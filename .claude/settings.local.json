@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p ~/.claude/skills/deban/assets)",
+      "Bash(cp \"G:/Dev/ClaudeSkills/deban/SKILL.md\" ~/.claude/skills/deban/SKILL.md)",
+      "Bash(cp \"G:/Dev/ClaudeSkills/deban/assets/role-template.md\" ~/.claude/skills/deban/assets/role-template.md)",
+      "Bash(cp \"G:/Dev/ClaudeSkills/deban/assets/index-template.md\" ~/.claude/skills/deban/assets/index-template.md)"
+    ]
+  }
+}
